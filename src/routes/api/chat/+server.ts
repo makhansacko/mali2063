@@ -29,6 +29,9 @@ export const POST: RequestHandler = async ({ request }) => {
         content: m.content
       }));
 
+    // The window of 6 can start on an assistant turn; begin on the user's turn
+    while (apiMessages.length && apiMessages[0].role !== 'user') apiMessages.shift();
+
     if (apiMessages.length === 0) {
       return jsonError(400);
     }
@@ -41,9 +44,12 @@ export const POST: RequestHandler = async ({ request }) => {
         'anthropic-version': '2023-06-01'
       },
       body: JSON.stringify({
-        model: 'claude-sonnet-4-5',
-        max_tokens: 1000,
+        // Set CHAT_MODEL in Vercel to switch models without a code change
+        model: env.CHAT_MODEL || 'claude-sonnet-5-5',
+        max_tokens: 1500,
         stream: true,
+        thinking: { type: 'between_tools' },
+        output_config: { effort: 'medium' },
         system: getChatSystemPrompt(chatLocale),
         messages: apiMessages
       })
